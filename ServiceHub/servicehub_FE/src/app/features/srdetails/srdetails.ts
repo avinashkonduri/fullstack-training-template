@@ -1,10 +1,11 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink, RouterModule } from '@angular/router';
-import { ServiceRequestService } from '../../service/service-request';
 import { ServiceRequest } from '../../models/service-request.model';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { Observable } from 'rxjs';
+import { ServiceRequestsComponent } from '../service-requests/service-requests.component';
+import { ServiceRequestService } from '../../service/service-request';
 
 @Component({
   selector: 'app-srdetails',
@@ -40,7 +41,7 @@ export class SRDetails implements OnInit {
     this.loading.set(true);
 
     this.service.getRequestById(id).subscribe({
-      next: (response) => {
+      next: (response: { success: any; data: ServiceRequest | null; }) => {
 
         if (response.success) {
           this.request.set(response.data);

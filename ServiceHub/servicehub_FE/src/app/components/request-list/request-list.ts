@@ -1,4 +1,4 @@
-import { Component, EventEmitter, input, Output, output } from '@angular/core';
+import { Component, EventEmitter, input, Output, output, signal } from '@angular/core';
 import { ServiceRequest } from '../../models/service-request.model';
 import { RouterModule } from '@angular/router';
 
@@ -7,6 +7,9 @@ import { RouterModule } from '@angular/router';
   imports: [RouterModule],
   templateUrl: './request-list.html',
   styleUrl: './request-list.css',
+    host: {
+    '[class.highlight-row]': 'isHighlighted()'
+  }
 })
 export class RequestList {
   // Parent to Child
@@ -16,7 +19,7 @@ export class RequestList {
 
   @Output()
   delete = new EventEmitter<number>();
-
+ isHighlighted = signal(false);
   // Child to Parent
   // edit = output<ServiceRequest>();
 
@@ -28,5 +31,17 @@ export class RequestList {
 
   onDelete(): void {
     this.delete.emit(this.request().id);
+  }
+
+  highlight(): void {
+    this.isHighlighted.set(true);
+  }
+
+  removeHighlight(): void {
+    this.isHighlighted.set(false);
+  }
+
+  toggleHighlight(): void {
+    this.isHighlighted.update(value => !value);
   }
 }

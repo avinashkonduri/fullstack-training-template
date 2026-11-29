@@ -1,0 +1,8 @@
+:host(.highlight-row) {
+  background-color: #fff3cd;
+  outline: 1px solid #ffc107;
+}
+
+:host(.highlight-row) td {
+  background-color: #fff3cd;
+}

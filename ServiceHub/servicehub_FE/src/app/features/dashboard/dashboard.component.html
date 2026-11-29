@@ -116,7 +116,29 @@
       </button>
 
     </div>
-    
+    <div class="d-flex gap-2 mb-3">
+
+  <button
+    class="btn btn-warning"
+    (click)="highlightHighPriority()">
+
+    Highlight High Priority
+
+  </button>
+
+  <button
+    class="btn btn-secondary"
+    (click)="clearHighlights()">
+
+    Clear Highlights
+
+  </button>
+
+</div>
+
+<p>
+  Visible Requests: {{ visibleRowCount() }}
+</p>
     <!-- Requests Table -->
     <div class="table-wrapper">
   <table>

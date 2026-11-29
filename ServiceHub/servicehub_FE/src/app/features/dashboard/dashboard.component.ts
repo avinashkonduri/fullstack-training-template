@@ -1,6 +1,12 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, OnInit, signal, viewChild } from '@angular/core';
-import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, computed, inject, OnInit, signal, viewChild, viewChildren } from '@angular/core';
+import {
+  FormBuilder,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { ServiceRequest } from '../../models/service-request.model';
 import { RouterModule } from '@angular/router';
 import { RequestCard } from '../../components/request-card/request-card';
@@ -8,6 +14,7 @@ import { RequestList } from '../../components/request-list/request-list';
 import { ServiceRequestService } from '../../service/service-request';
 import { RequestModal } from '../../components/request-modal/request-modal';
 import { finalize } from 'rxjs';
+import { RequestState } from '../../service/request-state';
 // Team Member Model
 interface TeamMember {
   initials: string;
@@ -26,24 +33,24 @@ interface RequestCategory {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, RouterModule, RequestModal , RequestList],
+  imports: [FormsModule, ReactiveFormsModule, RouterModule, RequestModal, RequestList],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
 })
 export class DashboardComponent implements OnInit {
+  private requestState = inject(RequestState);
+  requestRows = viewChildren(RequestList);
   private fb = inject(FormBuilder);
   isSaving = signal(false);
-//   @ViewChild(RequestModal)
-// requestModal!: RequestModal;
-requestModal = viewChild.required(RequestModal);
+  //   @ViewChild(RequestModal)
+  // requestModal!: RequestModal;
+  requestModal = viewChild.required(RequestModal);
 
-isEditMode = signal(false);
+  isEditMode = signal(false);
 
-modalTitle = computed(() =>
-  this.isEditMode()
-    ? 'Update Service Request'
-    : 'Create Service Request'
-);
+  modalTitle = computed(() =>
+    this.isEditMode() ? 'Update Service Request' : 'Create Service Request',
+  );
   serviceRequestForm: FormGroup = this.fb.group({
     id: [0],
     requestId: ['', Validators.required],
@@ -62,24 +69,27 @@ modalTitle = computed(() =>
   priorities = ['Low', 'Medium', 'High', 'Critical'];
 
   statuses = ['Open', 'In Progress', 'Waiting', 'Resolved'];
-// 1. Dashboard information
+  // 1. Dashboard information
   pageTitle = signal('Dashboard');
 
   count = signal(0);
 
-  pageDescription = signal(
-    "Here is what's happening with your service requests today."
-  );
+  pageDescription = signal("Here is what's happening with your service requests today.");
 
-  footerText = signal(
-    'ServiceHub Training Project · Angular 21 Signals'
-  );
+  footerText = signal('ServiceHub Training Project · Angular 21 Signals');
 
   // 2. Dashboard summary
-  openRequests = signal(24);
-  inProgressRequests = signal(12);
-  resolvedRequests = signal(86);
-  highPriorityRequests = signal(5);
+
+
+serviceRequests1 = this.requestState.requests;
+
+openRequests = this.requestState.openRequests;
+
+inProgressRequests = this.requestState.inProgressRequests;
+
+resolvedRequests = this.requestState.resolvedRequests;
+
+highPriorityRequests = this.requestState.highPriorityRequests;
 
   // 3. Search and status filter
   searchText = signal('');
@@ -90,9 +100,7 @@ modalTitle = computed(() =>
   // serviceRequests: ServiceRequest[] = [];
 
   // 5. Category statistics
-  requestCategories = signal<RequestCategory[]>([
-   
-  ]);
+  requestCategories = signal<RequestCategory[]>([]);
 
   // 6. Team availability
   teamMembers = signal<TeamMember[]>([
@@ -101,66 +109,57 @@ modalTitle = computed(() =>
       name: 'Ravi Kumar',
       role: 'Network Support',
       availability: 'Available',
-      avatarClass: 'avatar-green'
+      avatarClass: 'avatar-green',
     },
     {
       initials: 'AS',
       name: 'Anil Sharma',
       role: 'Application Support',
       availability: 'Busy',
-      avatarClass: 'avatar-blue'
+      avatarClass: 'avatar-blue',
     },
     {
       initials: 'PR',
       name: 'Priya Reddy',
       role: 'Hardware Support',
       availability: 'Available',
-      avatarClass: 'avatar-purple'
-    }
+      avatarClass: 'avatar-purple',
+    },
   ]);
   requestId: string | undefined;
 
-  constructor(private serviceRequestService: ServiceRequestService, 
-    ){
-
-  }
+  constructor(private serviceRequestService: ServiceRequestService) {}
 
   ngOnInit(): void {
+    this.loadRequests();
+    this.serviceRequestService.getServiceRequest().subscribe((resp:any) => {
+      this.serviceRequests.set(resp.data);
+    });
 
-  
-  this.serviceRequestService.getServiceRequest().subscribe(resp =>{
-    this.serviceRequests.set(resp.data);
-  });
-
-  this.serviceRequestService.getDummyData().subscribe(res =>{
-    console.log(res);
-  })
-  //  this.serviceRequests.set(this.serviceRequestService.getServiceRequest()) 
-  // this.serviceRequests = this.serviceRequestService.getServiceRequest();
-  // this.requestCategories.set(this.categoryService.getCategories())
+    this.serviceRequestService.getDummyData().subscribe((res:any) => {
+      console.log(res);
+    });
+    //  this.serviceRequests.set(this.serviceRequestService.getServiceRequest())
+    // this.serviceRequests = this.serviceRequestService.getServiceRequest();
+    // this.requestCategories.set(this.categoryService.getCategories())
   }
   // 7. Computed signal: filtered requests
-filteredRequests = computed(() => {
+  filteredRequests = computed(() => {
+    const search = this.searchText().trim().toLowerCase();
+    const status = this.selectedStatus();
 
-  const search = this.searchText().trim().toLowerCase();
-  const status = this.selectedStatus();
+    return this.serviceRequests().filter((request) => {
+      const matchesSearch =
+        request.requestId.toLowerCase().includes(search) ||
+        request.title.toLowerCase().includes(search) ||
+        request.category.toLowerCase().includes(search) ||
+        request.assignedTo.toLowerCase().includes(search);
 
-  return this.serviceRequests().filter(request => {
+      const matchesStatus = status === 'All' || request.status === status;
 
-    const matchesSearch =
-      request.requestId.toLowerCase().includes(search) ||
-      request.title.toLowerCase().includes(search) ||
-      request.category.toLowerCase().includes(search) ||
-      request.assignedTo.toLowerCase().includes(search);
-
-    const matchesStatus =
-      status === 'All' || request.status === status;
-
-    return matchesSearch && matchesStatus;
-
+      return matchesSearch && matchesStatus;
+    });
   });
-
-});
   // 8. Event handler: Create Request
   // createRequest(): void {
   //   console.log(this.serviceRequests().length);
@@ -169,25 +168,23 @@ filteredRequests = computed(() => {
   // }
 
   createRequest(): void {
+    this.isEditMode.set(false);
 
-  this.isEditMode.set(false);
+    this.serviceRequestForm.reset({
+      id: 0,
+      requestId: '',
+      title: '',
+      category: '',
+      priority: 'Medium',
+      status: 'Open',
+      assignedTo: '',
+      requestedBy: '',
+      createdAt: new Date().toISOString().split('T')[0],
+      description: '',
+    });
 
-  this.serviceRequestForm.reset({
-    id: 0,
-    requestId: '',
-    title: '',
-    category: '',
-    priority: 'Medium',
-    status: 'Open',
-    assignedTo: '',
-    requestedBy: '',
-    createdAt: new Date().toISOString().split('T')[0],
-    description: ''
-  });
-
-  this.requestModal().show();
-
-}
+    this.requestModal().show();
+  }
 
   // 9. Event handler: View all requests
   viewAllRequests(): void {
@@ -240,142 +237,108 @@ filteredRequests = computed(() => {
     }
   }
 
-  increment(){
-    this.count.update(val => val +1);
+  increment() {
+    this.count.update((val) => val + 1);
   }
 
-      get f() {
+  get f() {
     return this.serviceRequestForm.controls;
   }
 
-//   editRequest(request: ServiceRequest): void {
+  //   editRequest(request: ServiceRequest): void {
 
-//   console.log('Received from child:', request);
+  //   console.log('Received from child:', request);
 
-//   this.serviceRequestForm.patchValue(request);
+  //   this.serviceRequestForm.patchValue(request);
 
-// }
-editRequest(request: ServiceRequest): void {
+  // }
+  editRequest(request: ServiceRequest): void {
+    this.isEditMode.set(true);
 
-  this.isEditMode.set(true);
+    this.serviceRequestForm.patchValue(request);
 
-  this.serviceRequestForm.patchValue(request);
-
-  this.requestModal().show();
-
-}
-closeModal(): void {
-
-  this.requestModal().hide();
-
-}
+    this.requestModal().show();
+  }
+  closeModal(): void {
+    this.requestModal().hide();
+  }
   onSubmit() {
     // TODO: Use output() with form value
     this.serviceRequestForm.get('requestId')?.setValue(this.requestId);
     console.warn(this.serviceRequestForm.value);
-    this.serviceRequestService.createServiceRequest(this.serviceRequestForm.value).subscribe((resp:any) =>{
-      console.log('Service request created:', resp);
-      // Optionally, you can reset the form or perform other actions here
-    } );
+    this.serviceRequestService
+      .createServiceRequest(this.serviceRequestForm.value)
+      .subscribe((resp: any) => {
+        console.log('Service request created:', resp);
+        // Optionally, you can reset the form or perform other actions here
+      });
   }
 
   onUpdate() {
-    this.serviceRequestService.updateServiceRequest(this.serviceRequestForm.value.id, this.serviceRequestForm.value).subscribe((resp:any) =>{
-      console.log('Service request updated:', resp);
-      // Optionally, you can reset the form or perform other actions here
-    } );
+    this.serviceRequestService
+      .updateServiceRequest(this.serviceRequestForm.value.id, this.serviceRequestForm.value)
+      .subscribe((resp: any) => {
+        console.log('Service request updated:', resp);
+        // Optionally, you can reset the form or perform other actions here
+      });
   }
 
- deleteRequest(id: number): void {
+  deleteRequest(id: number): void {
+    if (!confirm('Are you sure you want to delete this request?')) {
+      return;
+    }
 
-  if (!confirm('Are you sure you want to delete this request?')) {
-    return;
-  }
-
-  this.serviceRequestService.deleteServiceRequest(id)
-    .subscribe({
-
+    this.serviceRequestService.deleteServiceRequest(id).subscribe({
       next: () => {
-
-        this.serviceRequests.update(requests =>
-          requests.filter(request => request.id !== id)
-        );
+        this.serviceRequests.update((requests) => requests.filter((request) => request.id !== id));
 
         console.log('Request deleted successfully');
-
       },
 
-      error: error => {
+      error: (error: any) => {
         console.error('Unable to delete request:', error);
-      }
-
+      },
     });
-}
-// this.requestModal.show();
-
-// this.requestModal.hide();
-  saveRequest(): void {
-
-  if (this.serviceRequestForm.invalid || this.isSaving()) {
-
-    this.serviceRequestForm.markAllAsTouched();
-
-    return;
-
   }
+  // this.requestModal.show();
 
-  const {
-    id,
-    requestId,
-    createdAt,
-    ...requestData
-  } = this.serviceRequestForm.getRawValue();
+  // this.requestModal.hide();
+  saveRequest(): void {
+    if (this.serviceRequestForm.invalid || this.isSaving()) {
+      this.serviceRequestForm.markAllAsTouched();
 
-  this.isSaving.set(true);
+      return;
+    }
 
-  const operation$ = this.isEditMode()
+    const { id, requestId, createdAt, ...requestData } = this.serviceRequestForm.getRawValue();
 
-    ? this.serviceRequestService.updateServiceRequest(
-        id,
-        requestData
-      )
+    this.isSaving.set(true);
 
-    : this.serviceRequestService.createServiceRequest(
-        requestData
-      );
+    const operation$ = this.isEditMode()
+      ? this.serviceRequestService.updateServiceRequest(id, requestData)
+      : this.serviceRequestService.createServiceRequest(requestData);
 
-  operation$
-    .pipe(
-      finalize(() => this.isSaving.set(false))
-    )
-    .subscribe({
-
+    operation$.pipe(finalize(() => this.isSaving.set(false))).subscribe({
       next: () => {
-
         this.loadRequests();
 
         this.requestModal().hide();
-
       },
 
-      error: error => {
-
+      error: (error: any) => {
         console.error('Unable to save request:', error);
-
-      }
-
+      },
     });
+  }
 
-}
-
-loadRequests(): void {
+  loadRequests(): void {
 
   this.serviceRequestService.getServiceRequest()
     .subscribe({
 
       next: response => {
 
-        this.serviceRequests.set(response.data);
+        this.requestState.setRequests(response.data);
 
       },
 
@@ -388,4 +351,20 @@ loadRequests(): void {
     });
 
 }
+
+  highlightHighPriority(): void {
+    this.requestRows().forEach((row) => {
+      if (row.request().priority === 'High' || row.request().priority === 'Critical') {
+        row.highlight();
+      } else {
+        row.removeHighlight();
+      }
+    });
+  }
+  clearHighlights(): void {
+    this.requestRows().forEach((row) => {
+      row.removeHighlight();
+    });
+  }
+  visibleRowCount = computed(() => this.requestRows().length);
 }
