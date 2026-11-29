@@ -3,8 +3,9 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ServiceRequest } from '../../models/service-request.model';
 import { RouterModule } from '@angular/router';
-import { ServiceRequestService } from '../../service/service-request';
 import { RequestCard } from '../../components/request-card/request-card';
+import { RequestList } from '../../components/request-list/request-list';
+import { ServiceRequestService } from '../../service/service-request';
 // Team Member Model
 interface TeamMember {
   initials: string;
@@ -23,14 +24,12 @@ interface RequestCategory {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, RouterModule, RequestCard],
+  imports: [FormsModule, ReactiveFormsModule, RouterModule, RequestCard, RequestList],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
 })
 export class DashboardComponent implements OnInit {
-  private http = inject(HttpClient);
   private fb = inject(FormBuilder);
-  private serviceRequestService = inject(ServiceRequestService)
 
   serviceRequestForm: FormGroup = this.fb.group({
     id: [0],
@@ -50,13 +49,18 @@ export class DashboardComponent implements OnInit {
   priorities = ['Low', 'Medium', 'High', 'Critical'];
 
   statuses = ['Open', 'In Progress', 'Waiting', 'Resolved'];
-  serviceRequests = signal<ServiceRequest[]>([]);
-  // 1. Dashboard information
+// 1. Dashboard information
   pageTitle = signal('Dashboard');
 
-  pageDescription = signal("Here is what's happening with your service requests today.");
+  count = signal(0);
 
-  footerText = signal('ServiceHub Training Project · Angular 21 Signals');
+  pageDescription = signal(
+    "Here is what's happening with your service requests today."
+  );
+
+  footerText = signal(
+    'ServiceHub Training Project · Angular 21 Signals'
+  );
 
   // 2. Dashboard summary
   openRequests = signal(24);
@@ -68,32 +72,13 @@ export class DashboardComponent implements OnInit {
   searchText = signal('');
   selectedStatus = signal('All');
 
-  isLoading = signal(false);
-  errorMessage = signal('');
   // 4. Service requests
+  serviceRequests = signal<ServiceRequest[]>([]);
+  // serviceRequests: ServiceRequest[] = [];
 
   // 5. Category statistics
   requestCategories = signal<RequestCategory[]>([
-    {
-      name: 'Network',
-      percentage: 32,
-      cssClass: 'network-fill',
-    },
-    {
-      name: 'Hardware',
-      percentage: 26,
-      cssClass: 'hardware-fill',
-    },
-    {
-      name: 'Software',
-      percentage: 24,
-      cssClass: 'software-fill',
-    },
-    {
-      name: 'Access',
-      percentage: 18,
-      cssClass: 'access-fill',
-    },
+   
   ]);
 
   // 6. Team availability
@@ -103,46 +88,69 @@ export class DashboardComponent implements OnInit {
       name: 'Ravi Kumar',
       role: 'Network Support',
       availability: 'Available',
-      avatarClass: 'avatar-green',
+      avatarClass: 'avatar-green'
     },
     {
       initials: 'AS',
       name: 'Anil Sharma',
       role: 'Application Support',
       availability: 'Busy',
-      avatarClass: 'avatar-blue',
+      avatarClass: 'avatar-blue'
     },
     {
       initials: 'PR',
       name: 'Priya Reddy',
       role: 'Hardware Support',
       availability: 'Available',
-      avatarClass: 'avatar-purple',
-    },
+      avatarClass: 'avatar-purple'
+    }
   ]);
+  requestId: string | undefined;
 
+  constructor(private serviceRequestService: ServiceRequestService, 
+    ){
+
+  }
+
+  ngOnInit(): void {
+
+  
+  this.serviceRequestService.getServiceRequest().subscribe(resp =>{
+    this.serviceRequests.set(resp.data);
+  });
+
+  this.serviceRequestService.getDummyData().subscribe(res =>{
+    console.log(res);
+  })
+  //  this.serviceRequests.set(this.serviceRequestService.getServiceRequest()) 
+  // this.serviceRequests = this.serviceRequestService.getServiceRequest();
+  // this.requestCategories.set(this.categoryService.getCategories())
+  }
   // 7. Computed signal: filtered requests
   filteredRequests = computed(() => {
     const search = this.searchText().trim().toLowerCase();
     const status = this.selectedStatus();
 
-    return this.serviceRequests().filter((request) => {
-      const matchesSearch =
-        request.requestId.toLowerCase().includes(search) ||
-        request.title.toLowerCase().includes(search) ||
-        request.category.toLowerCase().includes(search) ||
-        request.assignedTo.toLowerCase().includes(search);
+    // return this.serviceRequests().filter(request => {
+    //   const matchesSearch =
+    //     request.requestId.toLowerCase().includes(search) ||
+    //     request.title.toLowerCase().includes(search) ||
+    //     request.category.toLowerCase().includes(search) ||
+    //     request.assignedTo.toLowerCase().includes(search);
 
-      const matchesStatus = status === 'All' || request.status === status;
+    //   const matchesStatus =
+    //     status === 'All' || request.status === status;
 
-      return matchesSearch && matchesStatus;
-    });
+    //   return matchesSearch && matchesStatus;
+    // });
   });
 
-  ngOnInit(): void {
-    this.loadRequests();
+  // 8. Event handler: Create Request
+  createRequest(): void {
+    console.log(this.serviceRequests().length);
+    const maxRequestId = Math.max(...this.serviceRequests().map(r => parseInt(r.requestId.split('-')[2])));
+    this.requestId = 'SR-2026-' + (maxRequestId + 1).toString().padStart(3, '0');
   }
-
 
   // 9. Event handler: View all requests
   viewAllRequests(): void {
@@ -195,103 +203,54 @@ export class DashboardComponent implements OnInit {
     }
   }
 
-  loadRequests(): void {
-    // this.isLoading.set(true);
-    this.errorMessage.set('');
-
-   this.serviceRequestService.getRequests().subscribe(resp =>{
-    this.serviceRequests.set(resp.data);
-  });
+  increment(){
+    this.count.update(val => val +1);
   }
 
-    get f() {
+      get f() {
     return this.serviceRequestForm.controls;
   }
-  // 8. Event handler: Create Request
-createRequest(): void {
 
-  const requests = this.serviceRequests();
-
-  // Generate next ID
-  const nextId = requests.length
-    ? Math.max(...requests.map(r => r.id)) + 1
-    : 1001;
-
-  // Generate next Request ID
-  const maxRequestNumber = requests.reduce((max, request) => {
-    const number = Number(request.requestId.split('-').at(-1));
-    return Number.isNaN(number) ? max : Math.max(max, number);
-  }, 0);
-
-  const requestId = `SR-${new Date().getFullYear()}-${String(
-    maxRequestNumber + 1
-  ).padStart(3, '0')}`;
-
-  // Reset form with default values
-  this.serviceRequestForm.reset({
-    id: nextId,
-    requestId: requestId,
-    title: '',
-    category: '',
-    priority: 'Medium',
-    status: 'Open',
-    assignedTo: '',
-    requestedBy: '',
-    createdAt: new Date().toISOString().split('T')[0],
-    description: ''
-  });
-
-}
-  onSubmit(): void {
-
-  if (this.serviceRequestForm.invalid) {
-    this.serviceRequestForm.markAllAsTouched();
-    return;
+  editRequest(request: ServiceRequest) {
+    console.log('Editing request:', request);
+    this.serviceRequestForm.patchValue({
+      id: request.id,
+      requestId: request.requestId,
+      title: request.title,
+      category: request.category,
+      priority: request.priority,
+      status: request.status,
+      assignedTo: request.assignedTo,
+      requestedBy: request.requestedBy,
+      createdAt: request.createdAt,
+      description: request.description
+    });
+  }
+  onSubmit() {
+    // TODO: Use output() with form value
+    this.serviceRequestForm.get('requestId')?.setValue(this.requestId);
+    console.warn(this.serviceRequestForm.value);
+    this.serviceRequestService.createServiceRequest(this.serviceRequestForm.value).subscribe((resp:any) =>{
+      console.log('Service request created:', resp);
+      // Optionally, you can reset the form or perform other actions here
+    } );
   }
 
-  // Get form data
-  const newRequest: ServiceRequest =
-    this.serviceRequestForm.getRawValue();
+  onUpdate() {
+    this.serviceRequestService.updateServiceRequest(this.serviceRequestForm.value.id, this.serviceRequestForm.value).subscribe((resp:any) =>{
+      console.log('Service request updated:', resp);
+      // Optionally, you can reset the form or perform other actions here
+    } );
+  }
 
-  // Update Signals
-  this.serviceRequests.update(requests => [
-    newRequest,
-    ...requests
-  ]);
-
-  // Update dashboard summary
-  this.openRequests.update(count => count + 1);
-
-  // Close modal
-  const modalElement = document.getElementById('exampleModal');
-
-  // if (modalElement) {
-  //   import('bootstrap').then(({ Modal }) => {
-  //     Modal.getOrCreateInstance(modalElement).hide();
-  //   });
-  // }
-
-  // Reset form
-  this.serviceRequestForm.reset();
-
-  console.log('Service Request Created:', newRequest);
-
-}
-
-  onReset(): void {
-
-  this.serviceRequestForm.reset({
-    id: 0,
-    requestId: '',
-    title: '',
-    category: '',
-    priority: 'Medium',
-    status: 'Open',
-    assignedTo: '',
-    requestedBy: '',
-    createdAt: new Date().toISOString().split('T')[0],
-    description: ''
-  });
-
-}
+  deleteRequest(id: number) {
+    if (confirm('Are you sure you want to delete this service request?')) {
+      // Call the service to delete the request
+      this.serviceRequestService.deleteServiceRequest(id).subscribe((resp: any) => {
+        console.log('Service request deleted:', resp);
+        // Optionally, you can remove the deleted request from the local array
+        this.serviceRequests.update(requests => requests.filter(request => request.id !== id));
+      });
+    }
+  }
 }

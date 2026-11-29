@@ -4,6 +4,7 @@ import { ServiceRequestService } from '../../service/service-request';
 import { ServiceRequest } from '../../models/service-request.model';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { Observable } from 'rxjs';
 
 @Component({
   selector: 'app-srdetails',

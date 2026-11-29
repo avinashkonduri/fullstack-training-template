@@ -1,5 +1,10 @@
 
 export interface ServiceRequest {
+  getServiceRequest(): unknown;
+  getDummyData(): unknown;
+  createServiceRequest(value: any): unknown;
+  updateServiceRequest(id: any, value: any): unknown;
+  deleteServiceRequest(id: number): unknown;
   success: any;
   data(data: any): unknown;
   id: number;

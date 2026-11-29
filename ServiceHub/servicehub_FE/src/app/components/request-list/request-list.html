@@ -1,1 +1,43 @@
-<p>request-list works!</p>
+<td class="request-id">
+  <a [routerLink]="['/service-requests', request().id]">
+    {{ request().requestId }}
+  </a>
+</td>
+
+<td>{{ request().title }}</td>
+
+<td>{{ request().category }}</td>
+
+<td>
+  <span
+    class="priority"
+    [class]="request().priority.toLowerCase()">
+    {{ request().priority }}
+  </span>
+</td>
+
+<td>
+  <span
+    class="status"
+    [class]="request().status.toLowerCase().replaceAll(' ', '-')">
+    {{ request().status }}
+  </span>
+</td>
+
+<td>{{ request().assignedTo }}</td>
+
+<td>
+  <button
+    type="button"
+    class="btn btn-sm btn-info"
+    data-bs-toggle="modal"
+    data-bs-target="#UpdateRequestModal">
+    Edit
+  </button>
+
+  <button
+    type="button"
+    class="btn btn-sm btn-danger">
+    Delete
+  </button>
+</td>
