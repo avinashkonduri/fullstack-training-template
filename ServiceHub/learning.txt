@@ -1,0 +1,51 @@
+git rm --cached src/.env
+
+PORT=3000
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=servicehub_db
+DB_USER=postgres
+DB_PASSWORD='root'
+
+BCRYPT_SALT_ROUNDS=12
+
+ENABLE_PUBLIC_REGISTRATION=true
+
+ENABLE_TRAINING_USER_ROUTES=true
+
+SEED_ADMIN_PASSWORD=
+SEED_SUPPORT_PASSWORD=
+SEED_USER_PASSWORD=
+
+npm run seed:users
+
+npm install bcrypt jsonwebtoken dotenv
+
+SELECT * FROM roles;
+
+SELECT * FROM users;
+
+SELECT * FROM user_roles;
+
+SELECT * FROM permissions;
+
+SELECT * FROM role_permissions;
+
+SELECT * FROM support_teams;
+
+SELECT * FROM team_members;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower
+ON users (LOWER(email));
+
+PORT=3000
+
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=servicehub_db
+DB_USER=postgres
+DB_PASSWORD=your_actual_password
+
+BCRYPT_SALT_ROUNDS=12
+
+ENABLE_PUBLIC_REGISTRATION=true
