@@ -1,0 +1,7 @@
+[2026-12-02T02:45:09.516Z] GET /api/service-requests - 200 - 503ms
+[2026-12-02T02:45:09.881Z] GET /favicon.ico - 404 - 5ms
+[2026-12-02T03:04:33.266Z] POST /api/auth/register - 201 - 966ms
+[2026-12-02T03:05:44.284Z] POST /api/auth/register - 400 - 3ms
+[2026-12-02T03:06:08.916Z] POST /api/auth/register - 201 - 777ms
+[2026-12-02T03:18:25.062Z] GET //api/service-requests - 404 - 8ms
+[2026-12-02T03:18:35.784Z] GET /api/service-requests - 200 - 95ms

@@ -1,0 +1,25 @@
+Need to install the following packages:
+tree-node-cli@3.0.0
+Ok to proceed? (y) 
+service_BE
+├── package-lock.json
+├── package.json
+├── src
+│   ├── .env
+│   ├── .env.example
+│   ├── app.js
+│   ├── config
+│   │   └── db.js
+│   ├── controllers
+│   │   └── service-request.controller.js
+│   ├── data
+│   │   └── service-requests.json
+│   ├── middleware
+│   │   └── logger.middleware.js
+│   ├── routes
+│   │   └── service-request.routes.js
+│   ├── server.js
+│   ├── services
+│   │   └── service-request.service.js
+│   └── test-db.js
+└── tree.txt
